@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Changed
+
+- Raise the `proc-macro2` minimum version to 1.0.91, required by `syn` 3: the workspace now
+  builds with `-Z direct-minimal-versions`.
+  See [#368](https://github.com/la10736/rstest/pull/368), thanks to @xtqqczze.
+- Fix Clippy warnings across the workspace, mostly in test code.
+  See [#366](https://github.com/la10736/rstest/pull/366), thanks to @Phoenix500526.
+
+### Fixed
+
+- Fix `clippy::used_underscore_binding` reported on `_`-prefixed arguments of `#[rstest]`
+  tests (also with `#[trace]`). See [#362](https://github.com/la10736/rstest/issues/362) and
+  [#363](https://github.com/la10736/rstest/pull/363), thanks to @Phoenix500526.
+- Fix the `unused_imports` warning in `rstest` built without the `async-timeout` feature.
+  See [#364](https://github.com/la10736/rstest/issues/364) and
+  [#370](https://github.com/la10736/rstest/pull/370), thanks to @xtqqczze.
+
 ## [0.29.0] 2026/11/22
 
 ### Changed
