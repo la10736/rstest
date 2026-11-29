@@ -67,6 +67,16 @@ jobs:
       run: |
         cargo publish -p rstest_macros --dry-run
         cargo publish -p rstest_reuse --dry-run
+  minimal-versions:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: taiki-e/install-action@v2
+      with:
+        tool: cargo-hack,cargo-minimal-versions
+    # Check that the minimum versions declared for the direct dependencies are enough (#367).
+    - run: cargo minimal-versions check --direct --workspace --all-targets --all-features
   msrv:
     runs-on: ubuntu-latest
     steps:
