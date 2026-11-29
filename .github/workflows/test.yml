@@ -71,8 +71,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    # cargo-minimal-versions needs nightly to resolve the minimal versions
-    - uses: dtolnay/rust-toolchain@nightly
     - uses: dtolnay/rust-toolchain@stable
     - uses: taiki-e/install-action@v2
       with:
