@@ -14,7 +14,7 @@ following lines to your `Cargo.toml` file:
 
 ```toml
 [dev-dependencies]
-rstest = "0.29.0"
+rstest = "0.29.1"
 ```
 
 ### Features
