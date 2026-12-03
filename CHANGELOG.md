@@ -6,7 +6,7 @@
 
 - Fix `$VAR` environment variables with a one character name not being replaced in
   `#[files(...)]` and `#[base_dir = "..."]`: `$V` was left as is.
-  See [#PR_NUMBER](https://github.com/la10736/rstest/pull/PR_NUMBER).
+  See [#372](https://github.com/la10736/rstest/pull/372).
 
 ## [0.29.1] 2026/11/29
 
