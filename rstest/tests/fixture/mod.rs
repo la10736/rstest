@@ -215,6 +215,7 @@ mod should {
     #[case("once.rs")]
     #[case::no_return("once_no_return.rs")]
     #[case::defined_type("once_defined_type.rs")]
+    #[case::clone("once_clone.rs")]
     fn accept_once_attribute_and_call_fixture_just_once(#[case] fname: &str) {
         let project = prj(fname).with_nocapture();
 
@@ -441,6 +442,23 @@ mod should {
                    |
                 15 | #[once]
                 "#
+                )
+                .unindent()
+            );
+        }
+
+        #[rstest]
+        fn once_invalid_arg(errors_once_rs: &(Output, String)) {
+            let (output, name) = errors_once_rs.clone();
+            assert_in!(
+                output.stderr.str(),
+                format!(
+                    r#"
+                    error: Invalid 'not_clone' #[once(...)] arg.
+                      --> {name}{SRC_LIB_RS}:27:8
+                       |
+                    27 | #[once(not_clone)]
+                    "#
                 )
                 .unindent()
             );

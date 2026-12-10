@@ -14,6 +14,7 @@ use utils::fn_args_pats;
 
 use super::*;
 use crate::parse::{
+    arguments::OnceArg,
     fixture::{FixtureData, FixtureItem},
     rstest::{RsTestData, RsTestItem},
     testcase::TestCase,
@@ -352,7 +353,13 @@ impl<T: ToTokens> DisplayCode for T {
 
 impl crate::parse::fixture::FixtureInfo {
     pub(crate) fn with_once(mut self) -> Self {
-        self.arguments.set_once(Some(attr("#[once]")));
+        self.arguments.set_once(Some(OnceArg::Ref(attr("#[once]"))));
+        self
+    }
+
+    pub(crate) fn with_once_clone(mut self) -> Self {
+        self.arguments
+            .set_once(Some(OnceArg::Clone(attr("#[once(clone)]"))));
         self
     }
 }

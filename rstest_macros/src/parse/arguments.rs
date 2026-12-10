@@ -17,6 +17,23 @@ pub(crate) enum FutureArg {
     Await,
 }
 
+/// How a `#[once]` fixture returns its shared value.
+#[derive(Clone, PartialEq, Debug)]
+pub(crate) enum OnceArg {
+    /// `#[once]`: return a `&'static` reference.
+    Ref(syn::Attribute),
+    /// `#[once(clone)]`: return a clone.
+    Clone(syn::Attribute),
+}
+
+impl OnceArg {
+    pub(crate) fn attr(&self) -> &syn::Attribute {
+        match self {
+            OnceArg::Ref(attr) | OnceArg::Clone(attr) => attr,
+        }
+    }
+}
+
 #[derive(Clone, PartialEq, Default, Debug)]
 pub(crate) struct ArgumentInfo {
     future: FutureArg,
@@ -108,7 +125,7 @@ impl From<syn::Attribute> for TestAttr {
 pub(crate) struct ArgumentsInfo {
     args: Args,
     is_global_await: bool,
-    once: Option<syn::Attribute>,
+    once: Option<OnceArg>,
     contexts: HashSet<Pat>,
     test_attr: Option<TestAttr>,
 }
@@ -162,16 +179,20 @@ impl ArgumentsInfo {
         self.is_global_await
     }
 
-    pub(crate) fn set_once(&mut self, once: Option<syn::Attribute>) {
+    pub(crate) fn set_once(&mut self, once: Option<OnceArg>) {
         self.once = once
     }
 
     pub(crate) fn get_once(&self) -> Option<&syn::Attribute> {
-        self.once.as_ref()
+        self.once.as_ref().map(OnceArg::attr)
     }
 
     pub(crate) fn is_once(&self) -> bool {
-        self.get_once().is_some()
+        self.once.is_some()
+    }
+
+    pub(crate) fn is_once_clone(&self) -> bool {
+        matches!(self.once, Some(OnceArg::Clone(_)))
     }
 
     pub(crate) fn set_by_ref(&mut self, pat: Pat) {

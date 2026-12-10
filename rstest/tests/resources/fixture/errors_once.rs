@@ -22,3 +22,9 @@ fn error_generics_once_fixture() -> impl Iterator<Item = u32> {
 fn error_once_fixture_not_sync() -> std::cell::Cell<u32> {
     std::cell::Cell::new(42)
 }
+
+#[fixture]
+#[once(not_clone)]
+fn error_once_fixture_invalid_arg() -> u32 {
+    42
+}
