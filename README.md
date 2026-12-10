@@ -359,6 +359,16 @@ async fn group_one_timeout_override(#[case] delay: Duration, #[case] expected: u
 If you want to use `timeout` for `async` test you need to use `async-timeout`
 feature (enabled by default).
 
+On `wasm32-unknown-unknown` (e.g. tests run by `wasm-bindgen-test`) the `async` timeout needs
+the `wasm-bindgen` feature of [`futures-timer`](https://crates.io/crates/futures-timer), otherwise
+the test panics with `time not implemented on this platform`. Enable it by adding `futures-timer`
+to your dev-dependencies:
+
+```toml
+[dev-dependencies]
+futures-timer = { version = "3.0.3", features = ["wasm-bindgen"] }
+```
+
 ### Default timeout
 
 You can set a default timeout for test using the `RSTEST_TIMEOUT` environment variable.

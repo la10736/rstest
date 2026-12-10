@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- Document how to use the `async` `#[timeout]` on `wasm32-unknown-unknown`: enable the
+  `wasm-bindgen` feature of `futures-timer`.
+  See [#260](https://github.com/la10736/rstest/issues/260).
+
 ## [0.29.1] 2026/11/29
 
 ### Changed
