@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- `#[once(clone)]` fixtures: the fixture function is still called just once, but every test
+  gets a clone of its value instead of a `&'static` reference.
+  See [#182](https://github.com/la10736/rstest/issues/182).
+
 ## [0.29.1] 2026/11/29
 
 ### Changed

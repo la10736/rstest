@@ -433,6 +433,25 @@ pub use crate::context::Context;
 /// }
 /// ```
 ///
+/// If your tests need their own copy of the value, use `#[once(clone)]`: the fixture
+/// function is still called just once, but every test gets a clone of the static value
+/// instead of a reference.
+///
+/// ```
+/// use rstest::*;
+///
+/// #[fixture]
+/// #[once(clone)]
+/// fn once_fixture() -> Vec<i32> { vec![42] }
+///
+/// #[rstest]
+/// fn single(mut once_fixture: Vec<i32>) {
+///     // Each test can change its own copy
+///     once_fixture.push(1);
+///     assert_eq!(vec![42, 1], once_fixture)
+/// }
+/// ```
+///
 /// There are some limitations when you use `#[once]` fixture. `rstest` forbid to use once fixture
 /// for:
 ///
