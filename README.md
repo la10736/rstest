@@ -205,9 +205,9 @@ use rstest::*;
 async fn base() -> u32 { 42 }
 
 #[rstest]
-#[tokio::test]
 #[case(21, async { 2 })]
 #[case(6, async { 7 })]
+#[tokio::test]
 async fn my_async_test(
     #[future] base: u32,
     #[case] expected: u32,
@@ -227,9 +227,9 @@ use rstest::*;
 # #[fixture]
 # async fn base() -> u32 { 42 }
 #[rstest]
-#[tokio::test]
 #[case(21, async { 2 })]
 #[case(6, async { 7 })]
+#[tokio::test]
 #[awt]
 async fn global(
     #[future] base: u32,
@@ -240,9 +240,9 @@ async fn global(
 }
 
 #[rstest]
-#[tokio::test]
 #[case(21, async { 2 })]
 #[case(6, async { 7 })]
+#[tokio::test]
 async fn single(
     #[future] base: u32,
     #[case] expected: u32,
@@ -327,7 +327,7 @@ async fn delayed_sum(a: u32, b: u32, delay: Duration) -> u32 {
 #[async_std::test]
 #[timeout(Duration::from_millis(80))]
 async fn single_pass() {
-    assert_eq!(4, delayed_sum(2, 2, ms(10)).await);
+    assert_eq!(4, delayed_sum(2, 2, Duration::from_millis(10)).await);
 }
 ```
 
@@ -351,6 +351,7 @@ fn ms(ms: u32) -> Duration {
 #[case::fail_timeout(ms(60), 4)]
 #[case::fail_value(ms(1), 5)]
 #[timeout(ms(100))]
+#[async_std::test]
 async fn group_one_timeout_override(#[case] delay: Duration, #[case] expected: u32) {
     assert_eq!(expected, delayed_sum(2, 2, delay).await);
 }
@@ -453,6 +454,7 @@ In these cases you can use the `#[by_ref]` attribute then use the reference inst
 the value.
 
 ```rust
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum E<'a> {
     A(bool),
     B(&'a Cell<E<'a>>),
