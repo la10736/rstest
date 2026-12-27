@@ -366,12 +366,16 @@ pub(crate) fn extract_case_args(
 /// Simple struct used to visit function attributes and extract cases and
 /// eventualy parsing errors
 #[derive(Default)]
-struct CasesFunctionExtractor(Vec<TestCase>, Vec<syn::Error>);
+struct CasesFunctionExtractor {
+    cases: Vec<TestCase>,
+    errors: Vec<syn::Error>,
+    lint_attrs: Vec<syn::Attribute>,
+}
 
 impl VisitMut for CasesFunctionExtractor {
     fn visit_item_fn_mut(&mut self, node: &mut ItemFn) {
         let attrs = std::mem::take(&mut node.attrs);
-        let mut attrs_buffer = Default::default();
+        let mut attrs_buffer: Vec<syn::Attribute> = Default::default();
         let case: syn::PathSegment = parse_quote! { case };
         for attr in attrs.into_iter() {
             if attr_starts_with(&attr, &case) {
@@ -386,31 +390,73 @@ impl VisitMut for CasesFunctionExtractor {
                             },
                             _ => Default::default(),
                         };
-                        self.0.push(TestCase {
+                        take_lint_attributes(&mut attrs_buffer, &mut self.lint_attrs);
+                        self.cases.push(TestCase {
                             args,
                             attrs: std::mem::take(&mut attrs_buffer),
                             description,
                             paren,
                         });
                     }
-                    Err(err) => self.1.push(err),
+                    Err(err) => self.errors.push(err),
                 };
             } else {
                 attrs_buffer.push(attr)
             }
         }
+        take_lint_attributes(&mut attrs_buffer, &mut self.lint_attrs);
         node.attrs = std::mem::take(&mut attrs_buffer);
+        node.attrs.extend(self.lint_attrs.iter().cloned());
     }
+}
+
+fn take_lint_attributes(attrs: &mut Vec<syn::Attribute>, lint_attrs: &mut Vec<syn::Attribute>) {
+    let mut remaining = Vec::with_capacity(attrs.len());
+    for attr in attrs.drain(..) {
+        if is_lint_attribute(&attr) {
+            lint_attrs.push(attr);
+        } else {
+            remaining.push(attr);
+        }
+    }
+    *attrs = remaining;
+}
+
+pub(crate) fn is_lint_attribute(attr: &syn::Attribute) -> bool {
+    ["allow", "warn", "deny", "forbid"]
+        .iter()
+        .any(|name| attr.path().is_ident(name))
 }
 
 pub(crate) fn extract_cases(item_fn: &mut ItemFn) -> Result<Vec<TestCase>, ErrorsVec> {
     let mut cases_extractor = CasesFunctionExtractor::default();
     cases_extractor.visit_item_fn_mut(item_fn);
 
-    if cases_extractor.1.is_empty() {
-        Ok(cases_extractor.0)
+    if cases_extractor.errors.is_empty() {
+        Ok(cases_extractor.cases)
     } else {
-        Err(cases_extractor.1.into())
+        Err(cases_extractor.errors.into())
+    }
+}
+
+#[cfg(test)]
+mod cases_should {
+    use super::*;
+    use crate::test::{assert_eq, attrs, ToAst};
+
+    #[test]
+    fn keep_lint_attributes_on_the_wrapped_function() {
+        let mut item_fn: ItemFn = r#"
+            #[allow(clippy::too_many_arguments)]
+            #[case(1)]
+            fn test(value: usize) {}
+        "#
+        .ast();
+
+        let cases = extract_cases(&mut item_fn).unwrap();
+
+        assert_eq!(item_fn.attrs, attrs("#[allow(clippy::too_many_arguments)]"));
+        assert!(cases[0].attrs.is_empty());
     }
 }
 

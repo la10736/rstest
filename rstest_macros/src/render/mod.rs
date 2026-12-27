@@ -34,6 +34,7 @@ use wrapper::WrapByModule;
 use self::apply_arguments::ApplyArguments;
 use self::crate_resolver::crate_name;
 use crate::parse::arguments::TestAttr;
+use crate::parse::is_lint_attribute;
 pub(crate) use fixture::render as fixture;
 pub(crate) mod apply_arguments;
 pub(crate) mod inject;
@@ -478,7 +479,7 @@ impl CaseDataValues<'_> {
 
 fn test_group(mut test: ItemFn, rendered_cases: TokenStream) -> TokenStream {
     let fname = &test.sig.ident;
-    test.attrs = vec![];
+    test.attrs.retain(is_lint_attribute);
 
     quote! {
         #[cfg(test)]

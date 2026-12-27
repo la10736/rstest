@@ -716,6 +716,34 @@ mod cases_should {
     }
 
     #[test]
+    fn preserve_lint_attributes_on_user_function() {
+        let (mut item_fn, info) = TestCaseBuilder::from(
+            r#"fn should_be_the_module_name(mut fix: String) { println!("user code") }"#,
+        )
+        .push_case(r#"String::from("3")"#)
+        .take();
+        item_fn.attrs = attrs("#[allow(clippy::too_many_arguments)]");
+
+        let output = TestsGroup::from(parametrize(item_fn, info));
+
+        assert_eq!(
+            output.requested_test.attrs,
+            vec![
+                parse_quote! {#[cfg(test)]},
+                parse_quote! {#[allow(clippy::too_many_arguments)]},
+            ]
+        );
+        assert_eq!(
+            output.get_all_tests()[0]
+                .attrs
+                .iter()
+                .filter(|attr| attr_is(attr, "allow"))
+                .count(),
+            1
+        );
+    }
+
+    #[test]
     fn mark_module_as_test() {
         let (item_fn, info) = TestCaseBuilder::from(
             r#"fn should_be_the_module_name(mut fix: String) { println!("user code") }"#,
