@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- Preserve lint attributes such as `#[allow(clippy::too_many_arguments)]` on the
+  generated wrapper for parametrized tests. See [#226](https://github.com/la10736/rstest/issues/226).
+
 ## [0.29.1] 2026/11/29
 
 ### Changed
