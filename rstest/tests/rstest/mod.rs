@@ -472,6 +472,16 @@ mod single {
     }
 
     #[test]
+    fn should_run_unsafe_test() {
+        let (output, _) = run_test(res("unsafe.rs"));
+
+        TestResults::new()
+            .ok("unsafe_test")
+            .ok("unsafe_parameterized::case_1")
+            .assert(output);
+    }
+
+    #[test]
     fn should_resolve_generics_fixture_outputs() {
         let (output, _) = run_test(res("resolve.rs"));
 
