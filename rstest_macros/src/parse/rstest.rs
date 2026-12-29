@@ -25,6 +25,7 @@ use quote::{format_ident, ToTokens};
 
 pub(crate) mod files;
 mod test_attr;
+pub(crate) use test_attr::first_valid_test_attrs;
 
 #[derive(PartialEq, Debug, Default)]
 pub(crate) struct RsTestInfo {
