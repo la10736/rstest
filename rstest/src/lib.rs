@@ -462,7 +462,7 @@ pub use crate::context::Context;
 ///
 /// #[rstest]
 /// fn the_test(injected: i32) {
-///     assert_eq!(-6, injected)
+///     assert_eq!(6, injected)
 /// }
 /// ```
 /// Note that injected value can be an arbitrary rust expression. `#[with(v1, ..., vn)]`
