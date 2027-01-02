@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- The test `Context` description now identifies `#[values(...)]` (and
+  `#[files(...)]`) combinations: it contains the generated name segments
+  (e.g. `first_1_1::second_2_2`), appended to the `#[case::description]`
+  when both are used. See
+  [#308](https://github.com/la10736/rstest/issues/308).
+
 ## [0.29.1] 2026/11/29
 
 ### Changed

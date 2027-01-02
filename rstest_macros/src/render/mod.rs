@@ -98,7 +98,8 @@ impl ValueList {
         let test_cases = self
             .argument_data(resolver, info)
             .map(|(name, r)| {
-                CaseDataValues::new(Ident::new(&name, span), attrs, r, case_info.clone())
+                let case_info = Some(case_info_for(case_info, &name));
+                CaseDataValues::new(Ident::new(&name, span), attrs, r, case_info)
             })
             .map(|test_case| test_case.render(test, info));
 
@@ -134,13 +135,31 @@ impl ValueList {
 
 #[derive(Clone, Debug)]
 struct CaseInfo {
-    description: Option<Ident>,
-    pos: usize,
+    description: Option<String>,
+    pos: Option<usize>,
 }
 
 impl CaseInfo {
-    fn new(description: Option<Ident>, pos: usize) -> Self {
+    fn new(description: Option<String>, pos: Option<usize>) -> Self {
         Self { description, pos }
+    }
+
+    /// Extend the description with the generated name segment of a
+    /// `#[values(...)]` (or `#[files(...)]`) entry, so that the test
+    /// `Context` identifies which value combination is running.
+    fn with_segment(&self, segment: &str) -> Self {
+        let description = match &self.description {
+            Some(description) => format!("{description}::{segment}"),
+            None => segment.to_owned(),
+        };
+        Self::new(Some(description), self.pos)
+    }
+}
+
+fn case_info_for(case_info: &Option<CaseInfo>, segment: &str) -> CaseInfo {
+    match case_info {
+        Some(case_info) => case_info.with_segment(segment),
+        None => CaseInfo::new(Some(segment.to_owned()), None),
     }
 }
 
@@ -166,10 +185,12 @@ fn _matrix_recursive<'a>(
         vlist.render(test, resolver, &attrs, info, case_info)
     } else {
         let span = test.sig.ident.span();
+        let case_info = case_info.clone();
         let modules = vlist
             .argument_data(resolver, info)
             .map(move |(name, resolver)| {
-                _matrix_recursive(test, list_values, &resolver, attrs, info, case_info)
+                let case_info = Some(case_info_for(&case_info, &name));
+                _matrix_recursive(test, list_values, &resolver, attrs, info, &case_info)
                     .wrap_by_mod(&Ident::new(&name, span))
             });
 
@@ -305,15 +326,11 @@ fn single_test_case(
             None => true,
         });
     let test_fn_name_str = testfn_name.to_string();
-    let description = match case_info
-        .as_ref()
-        .and_then(|c| c.description.as_ref())
-        .map(|d| d.to_string())
-    {
+    let description = match case_info.as_ref().and_then(|c| c.description.as_ref()) {
         Some(s) => quote! { Some(#s) },
         None => quote! { None },
     };
-    let pos = match case_info.as_ref().map(|c| c.pos) {
+    let pos = match case_info.as_ref().and_then(|c| c.pos) {
         Some(p) => quote! { Some(#p) },
         None => quote! { None },
     };
@@ -574,7 +591,10 @@ fn cases_data<'a>(info: &'a RsTestInfo, test: &ItemFn) -> impl Iterator<Item = C
                 Ident::new(&format_case_name(case, n + 1, display_len), name_span),
                 case.attrs.as_slice(),
                 Box::new(resolver_case),
-                Some(CaseInfo::new(case.description.clone(), n)),
+                Some(CaseInfo::new(
+                    case.description.as_ref().map(ToString::to_string),
+                    Some(n),
+                )),
             )
         }
     })

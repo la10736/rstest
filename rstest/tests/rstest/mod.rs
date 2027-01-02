@@ -1405,6 +1405,14 @@ fn context() {
         .ok("without_case")
         .ok("first::inner::test")
         .ok("measure_time")
+        .ok("with_values::v_1_10")
+        .ok("with_values::v_2_20")
+        .ok("with_matrix::first_1_1::second_1_3")
+        .ok("with_matrix::first_1_1::second_2_4")
+        .ok("with_matrix::first_2_2::second_1_3")
+        .ok("with_matrix::first_2_2::second_2_4")
+        .ok("with_case_and_values::case_1_description::v_1_10")
+        .ok("with_case_and_values::case_1_description::v_2_20")
         .assert(output);
 }
 

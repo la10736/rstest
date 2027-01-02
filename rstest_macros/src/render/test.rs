@@ -1824,12 +1824,21 @@ mod matrix_cases_should {
             tests.module.get_all_tests()[id].block.display_code()
         }
 
-        for t in 0..tests.module.get_all_tests().len() {
+        let expected = [
+            "first_1_1::second_1_1",
+            "first_1_1::second_2_2",
+            "first_2_2::second_1_1",
+            "first_2_2::second_2_2",
+        ];
+        assert_eq!(expected.len(), tests.module.get_all_tests().len());
+        for (t, description) in expected.iter().enumerate() {
             assert_in!(
                 code(&tests, t),
-                r#"let ctx = Context::new(module_path!(), "matrix_with_context", None, None);"#
-                    .ast::<Stmt>()
-                    .display_code()
+                format!(
+                    r#"let ctx = Context::new(module_path!(), "matrix_with_context", Some("{description}"), None);"#
+                )
+                .ast::<Stmt>()
+                .display_code()
             );
         }
     }
