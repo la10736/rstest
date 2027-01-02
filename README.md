@@ -308,6 +308,23 @@ fn single(once_fixture: &i32) {
 }
 ```
 
+If your tests need their own copy of the value, use `#[once(clone)]`: `rstest`
+still calls your fixture function just once, but every test gets a clone of the
+result instead of a reference:
+
+```rust
+#[fixture]
+#[once(clone)]
+fn once_fixture() -> Vec<i32> { vec![42] }
+
+#[rstest]
+fn single(mut once_fixture: Vec<i32>) {
+    // Each test can change its own copy
+    once_fixture.push(1);
+    assert_eq!(vec![42, 1], once_fixture)
+}
+```
+
 ### Test `#[timeout()]`
 
 You can define an execution timeout for your tests with `#[timeout(<duration>)]` attribute. Timeout

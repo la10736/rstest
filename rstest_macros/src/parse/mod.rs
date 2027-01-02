@@ -36,6 +36,7 @@ pub(crate) mod fixture;
 pub(crate) mod future;
 pub(crate) mod ignore;
 pub(crate) mod just_once;
+pub(crate) mod once;
 pub(crate) mod rstest;
 pub(crate) mod testcase;
 pub(crate) mod vlist;
@@ -254,13 +255,6 @@ pub(crate) fn extract_partials_return_type(
     let mut partials_type_extractor = PartialsTypeFunctionExtractor::default();
     partials_type_extractor.visit_item_fn_mut(item_fn);
     partials_type_extractor.take()
-}
-
-pub(crate) fn extract_once(item_fn: &mut ItemFn) -> Result<Option<syn::Attribute>, ErrorsVec> {
-    let mut extractor = JustOnceFnAttributeExtractor::from("once");
-
-    extractor.visit_item_fn_mut(item_fn);
-    extractor.take()
 }
 
 pub(crate) fn extract_argument_attrs<'a, B: 'a + std::fmt::Debug>(

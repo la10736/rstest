@@ -19,13 +19,18 @@ fn wrap_return_type_as_static_ref(rt: ReturnType) -> ReturnType {
     }
 }
 
-fn wrap_call_impl_with_call_once_impl(call_impl: TokenStream, rt: &ReturnType) -> TokenStream {
+fn wrap_call_impl_with_call_once_impl(
+    call_impl: TokenStream,
+    rt: &ReturnType,
+    clone: bool,
+) -> TokenStream {
     let std = std_path();
+    let clone = clone.then(|| quote! { .clone() });
     match rt {
         syn::ReturnType::Type(_, t) => parse_quote! {
             static CELL: #std::sync::OnceLock<#t> =
             #std::sync::OnceLock::new();
-            CELL.get_or_init(|| #call_impl )
+            CELL.get_or_init(|| #call_impl ) #clone
         },
         _ => parse_quote! {
             static CELL: #std::sync::Once = #std::sync::Once::new();
@@ -91,9 +96,12 @@ pub(crate) fn render(mut fixture: ItemFn, info: FixtureInfo) -> TokenStream {
     let mut call_impl = render_exec_call(parse_quote! { #name }, &args, asyncness.is_some());
 
     if info.arguments.is_once() {
-        call_impl = wrap_call_impl_with_call_once_impl(call_impl, &output);
-        output = wrap_return_type_as_static_ref(output);
-        default_output = wrap_return_type_as_static_ref(default_output);
+        call_impl =
+            wrap_call_impl_with_call_once_impl(call_impl, &output, info.arguments.is_once_clone());
+        if !info.arguments.is_once_clone() {
+            output = wrap_return_type_as_static_ref(output);
+            default_output = wrap_return_type_as_static_ref(default_output);
+        }
     }
 
     quote! {
@@ -138,7 +146,7 @@ fn render_partial_impl(
         .extract_partial_type(n)
         .unwrap_or_else(|| output.clone());
 
-    if info.arguments.is_once() {
+    if info.arguments.is_once() && !info.arguments.is_once_clone() {
         output = wrap_return_type_as_static_ref(output);
     }
 
@@ -274,6 +282,46 @@ mod should {
         let signature = select_method(out.core_impl, "get").unwrap().sig;
 
         assert_eq!(signature.output, "-> &'static (u32, B, String, &str)".ast())
+    }
+
+    #[rstest]
+    #[case::get("get")]
+    #[case::default("default")]
+    #[case::partial("partial_1")]
+    fn return_an_owned_value_if_once_clone_attribute(#[case] method: &str) {
+        let item_fn = parse_str::<ItemFn>(
+            r#"
+                pub fn test(a: u32) -> Vec<u32> { }
+        "#,
+        )
+        .unwrap();
+        let info = FixtureInfo::default().with_once_clone();
+
+        let out: FixtureOutput = parse2(render(item_fn.clone(), info)).unwrap();
+
+        let method = select_method(out.core_impl, method).unwrap();
+
+        assert_eq!(method.sig.output, "-> Vec<u32>".ast());
+    }
+
+    #[test]
+    fn clone_the_shared_value_if_once_clone_attribute() {
+        let item_fn = parse_str::<ItemFn>(
+            r#"
+                pub fn test() -> Vec<u32> { }
+        "#,
+        )
+        .unwrap();
+        let info = FixtureInfo::default().with_once_clone();
+
+        let out: FixtureOutput = parse2(render(item_fn.clone(), info)).unwrap();
+
+        let body = select_method(out.core_impl, "get")
+            .unwrap()
+            .block
+            .display_code();
+
+        assert_in!(body, ". clone ()");
     }
 
     #[template]

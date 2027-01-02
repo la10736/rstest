@@ -14,7 +14,7 @@ use super::{
 };
 use crate::{
     error::ErrorsVec,
-    parse::extract_once,
+    parse::once::extract_once,
     refident::{IntoPat, MaybeIdent, MaybePat, MaybePatTypeMut, RefPat},
     utils::attr_is,
 };
