@@ -6,10 +6,10 @@ use quote::ToTokens;
 use syn::{spanned::Spanned, visit::Visit};
 use syn::{visit, Expr, ItemFn, Pat};
 
-use crate::parse::arguments::ArgumentsInfo;
 use crate::parse::{
+    arguments::TestAttr,
     fixture::FixtureInfo,
-    rstest::{RsTestData, RsTestInfo},
+    rstest::{first_valid_test_attrs, RsTestData, RsTestInfo},
     testcase::{CaseArgFallback, TestCase},
 };
 use crate::refident::{MaybeIdent, MaybePat};
@@ -31,7 +31,8 @@ pub(crate) fn rstest(test: &ItemFn, info: &RsTestInfo) -> TokenStream {
         .chain(case_fallbacks_on_future_args(info))
         .chain(case_args_without_cases(&info.data))
         .chain(destruct_fixture_without_from(test, info))
-        .chain(test_attributes(test, &info.arguments))
+        .chain(async_test_without_test_attribute(test, info))
+        .chain(malformed_explicit_test_attr(test))
         .map(|e| e.to_compile_error())
         .collect()
 }
@@ -385,22 +386,25 @@ impl RenderType for syn::Pat {
     }
 }
 
-fn test_attributes<'a>(test: &'a ItemFn, arguments: &'a ArgumentsInfo) -> Errors<'a> {
-    Box::new(
-        async_test_without_test_attribute(test, arguments)
-            .chain(malformed_explicit_test_attr(test)),
-    )
-}
-
-fn async_test_without_test_attribute<'a>(
-    test: &'a ItemFn,
-    arguments: &'a ArgumentsInfo,
-) -> Errors<'a> {
-    if test.sig.asyncness.is_some() && arguments.test_attr().is_none() {
-        let span = test.sig.ident.span();
-        Box::new(std::iter::once(syn::Error::new(span, "async test requires either explicit `test_attr` or implicit (attribute path ends with `test`)")))
-    } else {
-        Box::new(std::iter::empty())
+fn async_test_without_test_attribute(test: &ItemFn, info: &RsTestInfo) -> Option<syn::Error> {
+    test.sig.asyncness?;
+    match info.arguments.test_attr() {
+        None => Some(syn::Error::new(
+            test.sig.ident.span(),
+            "async test requires either explicit `test_attr` or implicit (attribute path ends with `test`)",
+        )),
+        // An implicit attribute before a case applies only to that case.
+        Some(TestAttr::InAttrs) if first_valid_test_attrs(&test.attrs).is_none() => {
+            let case = info
+                .data
+                .cases()
+                .find(|case| first_valid_test_attrs(&case.attrs).is_none())?;
+            Some(case_error(
+                case,
+                "this async case has no test attribute. Place a shared test attribute after the last `#[case]` or give each case its own test attribute",
+            ))
+        }
+        _ => None,
     }
 }
 
@@ -527,6 +531,31 @@ mod test {
         let errors = destruct_fixture_without_from(&f, &info);
 
         assert_eq!(0, errors.count());
+    }
+
+    #[rstest]
+    #[case::before_first("#[tokio::test] #[case(1)] #[case(2)]")]
+    #[case::between_cases("#[case(1)] #[tokio::test] #[case(2)]")]
+    fn async_case_without_test_attribute_is_rejected(#[case] attrs: &str) {
+        let mut f: ItemFn = format!("{attrs} async fn f(#[case] n: u32) {{}}").ast();
+        let mut info = RsTestInfo::default();
+        info.extend_with_function_attrs(&mut f).unwrap();
+
+        let errors = super::rstest(&f, &info).to_string();
+        assert_in!(errors, "after the last `#[case]`");
+    }
+
+    #[rstest]
+    #[case::shared("#[case(1)] #[case(2)] #[tokio::test]")]
+    #[case::per_case("#[tokio::test] #[case(1)] #[async_std::test] #[case(2)]")]
+    #[case::single("#[tokio::test] #[case(1)]")]
+    #[case::explicit("#[test_attr(tokio::test)] #[case(1)] #[case(2)]")]
+    fn async_cases_with_test_attributes_are_valid(#[case] attrs: &str) {
+        let mut f: ItemFn = format!("{attrs} async fn f(#[case] n: u32) {{}}").ast();
+        let mut info = RsTestInfo::default();
+        info.extend_with_function_attrs(&mut f).unwrap();
+
+        assert!(super::rstest(&f, &info).is_empty());
     }
 
     fn rstest_info(f: &str) -> RsTestInfo {
