@@ -36,7 +36,7 @@ impl FilesGlobReferences {
         attr: &LitStrAttr,
         env: impl EnvironmentResolver,
     ) -> Result<String, syn::Error> {
-        let re = Regex::new(r"\$([a-zA-Z_][a-zA-Z0-9_]+)|\$\{([^}]+)}")
+        let re = Regex::new(r"\$([a-zA-Z_][a-zA-Z0-9_]*)|\$\{([^}]+)}")
             .expect("Could not build the regex");
 
         let ignore_missing = self.ignore_missing_env_vars;
@@ -1140,6 +1140,8 @@ mod should {
     #[rstest]
     #[case::works(&[("VALUE", "VVV")], false, "some${VALUE}_glob", Ok("someVVV_glob"))]
     #[case::works_simple(&[("VALUE", "VVV")], false, "some/$VALUE/glob", Ok("some/VVV/glob"))]
+    #[case::works_simple_one_char(&[("V", "VVV")], false, "some/$V/glob", Ok("some/VVV/glob"))]
+    #[case::unknown_simple_one_char_err(&[], false, "some/$V/glob", Err("Could not find the environment variable"))]
     #[case::unknown_err(&[], false, "some${__UNKNOWN__}_glob", Err("__UNKNOWN__"))]
     #[case::ignore_unknown(&[], true, "some${__UNKNOWN__}_glob", Ok("some_glob"))]
     #[case::invalid(&[], false, "some${__%$!@__}_glob", Err("__%$!@__"))]

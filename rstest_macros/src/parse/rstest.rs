@@ -859,8 +859,8 @@ mod test {
             #[test]
             fn should_report_all_errors() {
                 let mut item_fn = r#"
-                    #[case(#case_error#)]
-                    fn test_fn(#[case] arg: u32, #[with(#fixture_error#)] err_fixture: u32) {
+                    #[case(#case_error #)]
+                    fn test_fn(#[case] arg: u32, #[with(#fixture_error #)] err_fixture: u32) {
                     }
                 "#
                 .ast();
