@@ -1366,6 +1366,12 @@ pub use rstest_macros::fixture;
 ///
 /// ```
 ///
+/// With `#[values(...)]` (or `#[files(...)]`) arguments, `ctx.description`
+/// contains the generated name segments that identify the running
+/// combination, joined by `::` (for example `first_1_1::second_2_2`).
+/// When a described `#[case]` is combined with values, the segments are
+/// appended to the case description, and `ctx.case` keeps the case number.
+///
 /// ## Local lifetime and `#[by_ref]` attribute
 ///
 /// In some cases you may want to use a local lifetime for some arguments of your test.
