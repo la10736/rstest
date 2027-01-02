@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Support `unsafe fn` test functions with `#[rstest]`.
+
 ## [0.29.1] 2026/11/29
 
 ### Changed

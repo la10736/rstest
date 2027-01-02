@@ -87,8 +87,13 @@ pub(crate) fn render(mut fixture: ItemFn, info: FixtureInfo) -> TokenStream {
         .iter()
         .map(|arg| parse_quote! { #arg })
         .collect::<Vec<_>>();
-    let call_get = render_exec_call(parse_quote! { Self::get }, &args, asyncness.is_some());
-    let mut call_impl = render_exec_call(parse_quote! { #name }, &args, asyncness.is_some());
+    let call_get = render_exec_call(
+        parse_quote! { Self::get },
+        &args,
+        asyncness.is_some(),
+        false,
+    );
+    let mut call_impl = render_exec_call(parse_quote! { #name }, &args, asyncness.is_some(), false);
 
     if info.arguments.is_once() {
         call_impl = wrap_call_impl_with_call_once_impl(call_impl, &output);
@@ -163,6 +168,7 @@ fn render_partial_impl(
         parse_quote! { Self::get },
         &fixture_args,
         asyncness.is_some(),
+        false,
     );
 
     quote! {

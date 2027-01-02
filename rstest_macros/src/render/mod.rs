@@ -54,6 +54,7 @@ pub(crate) fn single(mut test: ItemFn, mut info: RsTestInfo) -> TokenStream {
         &attrs,
         &test.sig.output,
         asyncness,
+        matches!(&test.sig.safety, syn::Safety::Unsafe(_)),
         Some(&test),
         resolver,
         &info,
@@ -221,11 +222,17 @@ fn resolve_test_attr(test_attr: Option<&TestAttr>) -> Option<TokenStream> {
     }
 }
 
-fn render_exec_call(fn_path: Path, args: &[Expr], is_async: bool) -> TokenStream {
-    if is_async {
-        quote! {#fn_path(#(#args),*).await}
+fn render_exec_call(fn_path: Path, args: &[Expr], is_async: bool, is_unsafe: bool) -> TokenStream {
+    let call = quote! {#fn_path(#(#args),*)};
+    let call = if is_unsafe {
+        quote! { unsafe { #call } }
     } else {
-        quote! {#fn_path(#(#args),*)}
+        call
+    };
+    if is_async {
+        quote! {#call.await}
+    } else {
+        call
     }
 }
 
@@ -234,23 +241,25 @@ fn render_test_call(
     args: &[Expr],
     timeout: Option<Expr>,
     is_async: bool,
+    is_unsafe: bool,
 ) -> TokenStream {
     let timeout = timeout.map(|x| quote! {#x}).or_else(|| {
         std::env::var("RSTEST_TIMEOUT")
             .ok()
             .map(|to| quote! { ::core::time::Duration::from_secs( (#to).parse().unwrap()) })
     });
+    let call = render_exec_call(fn_path.clone(), args, false, is_unsafe);
     let rstest_path = crate_name();
     match (timeout, is_async) {
         (Some(to_expr), true) => quote! {
             use #rstest_path::timeout::*;
-            execute_with_timeout_async(move || #fn_path(#(#args),*), #to_expr).await
+            execute_with_timeout_async(move || #call, #to_expr).await
         },
         (Some(to_expr), false) => quote! {
             use #rstest_path::timeout::*;
-            execute_with_timeout_sync(move || #fn_path(#(#args),*), #to_expr)
+            execute_with_timeout_sync(move || #call, #to_expr)
         },
-        _ => render_exec_call(fn_path, args, is_async),
+        _ => render_exec_call(fn_path, args, is_async, is_unsafe),
     }
 }
 
@@ -280,6 +289,7 @@ fn single_test_case(
     attrs: &[Attribute],
     output: &ReturnType,
     asyncness: Option<Async>,
+    is_unsafe: bool,
     test_impl: Option<&ItemFn>,
     resolver: impl Resolver,
     info: &RsTestInfo,
@@ -369,7 +379,13 @@ fn single_test_case(
         })
         .collect::<Vec<_>>();
 
-    let execute = render_test_call(testfn_name.clone().into(), &args, timeout, is_async);
+    let execute = render_test_call(
+        testfn_name.clone().into(),
+        &args,
+        timeout,
+        is_async,
+        is_unsafe,
+    );
     let mut lifetimes = generics.lifetimes().peekable();
     let lifetimes = if lifetimes.peek().is_some() {
         Some(quote! {<#(#lifetimes,)*>})
@@ -467,6 +483,7 @@ impl CaseDataValues<'_> {
             &attrs,
             &testfn.sig.output,
             asyncness,
+            matches!(&testfn.sig.safety, syn::Safety::Unsafe(_)),
             None,
             self.resolver,
             info,
